@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newRound, reduce, hostSync, onLeave, seated } from '../game/js/net.js';
+import { newRound, reduce, hostSync, onLeave, seated, OnlineMatch } from '../game/js/net.js';
 
 const P = (id, extra = {}) => ({ id, name: id.toUpperCase(), connected: true, ...extra });
 const two = [P('a'), P('b')];
@@ -60,4 +60,86 @@ test('host eşitlemesi: ayrılan, bekleyen, yeni gelen oyuncu', () => {
   const w = hostSync(null, [P('a')], 'five');
   const started = hostSync(w, [P('a'), P('b')], 'five');
   assert.equal(started.g.v, 'five'); assert.equal(started.waiting, false);
+});
+
+function fakeSdk({ me, hostId, players, state = {} }) {
+  const listeners = {};
+  const sent = [];
+  const stateWrites = [];
+  const reported = [];
+  const emit = (ev, data) => (listeners[ev] || []).slice().forEach((f) => f(data));
+  const rooms = {
+    inRoom: true,
+    info: { code: 'ABCD', mode: 'classic' },
+    me,
+    get isHost() { return rooms.hostId === rooms.me; },
+    hostId,
+    players: players.map((p) => ({ ...p })),
+    state: { ...state },
+    async send(data, opts) { sent.push({ data, opts }); return true; },
+    async setState(key, value) { rooms.state[key] = value; stateWrites.push({ key, value }); emit('state', { key, value, by: rooms.me }); return true; },
+    async setMyState(key, value) { return rooms.setState('players.' + rooms.me + '.' + key, value); },
+    async report(playerId, note) { reported.push({ playerId, note }); return { ok: true }; },
+  };
+  return {
+    rooms, sent, stateWrites, reported, emit,
+    on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); return () => { listeners[ev] = (listeners[ev] || []).filter((x) => x !== fn); }; },
+  };
+}
+
+test('sekme dönüşünde host olmayan oyuncu taze durum ister ve sırasını oynar', async () => {
+  const m0 = newRound(null, two, 'classic');
+  const gB = fakeSdk({ me: 'b', hostId: 'a', players: two, state: { match: m0 } });
+  const mb = new OnlineMatch(gB, { variant: 'classic' });
+  mb.start();
+  gB.sent.length = 0;
+  // sekmeden geri dönüş (visibility / resume)
+  gB.emit('visibility', { hidden: false });
+  assert.ok(gB.sent.some((s) => s.data.t === 'hello' && s.opts && s.opts.to === 'host'), 'hosttan taze durum istendi');
+  // host güncel hamleyi yazınca b sırasını oynayabilir
+  const m1 = reduce(m0, { t: 'move', idx: 0 }, 'a', two);
+  gB.rooms.state.match = m1;
+  gB.emit('state', { key: 'match', value: m1, by: 'a' });
+  assert.equal(mb.myMark, 'O');
+  assert.equal(mb.move(4), true);
+  assert.ok(gB.sent.some((s) => s.data.t === 'move' && s.data.idx === 4 && s.opts.to === 'host'));
+  mb.dispose();
+});
+
+test('oyuncu düşerse süre sonunda el biter; süre içinde dönerse oyun sürer', async () => {
+  const m0 = newRound(null, two, 'classic');
+  const toasts = [];
+  const gA = fakeSdk({ me: 'a', hostId: 'a', players: two, state: { match: m0 } });
+  const ma = new OnlineMatch(gA, { variant: 'classic', disconnectGraceMs: 40, onToast: (k, v) => toasts.push({ k, v }) });
+  // b düşüp hemen geri döner
+  gA.rooms.players[1].connected = false;
+  gA.emit('player-update', { ...gA.rooms.players[1] });
+  assert.ok(toasts.some((t) => t.k === 'room.disconnectedToast'));
+  await new Promise((r) => setTimeout(r, 15));
+  gA.rooms.players[1].connected = true;
+  gA.emit('player-join', { ...gA.rooms.players[1] });
+  assert.ok(toasts.some((t) => t.k === 'room.reconnected'));
+  await new Promise((r) => setTimeout(r, 45));
+  assert.equal(ma.match.g.result, null, 'geri dönen oyuncunun eli bitmez');
+  // b tekrar düşer ve dönmez -> süre dolunca el biter
+  gA.rooms.players[1].connected = false;
+  gA.emit('player-update', { ...gA.rooms.players[1] });
+  await new Promise((r) => setTimeout(r, 65));
+  assert.equal(ma.match.g.result.winner, 'X');
+  assert.equal(ma.match.g.result.abandoned, 'O');
+  ma.dispose();
+});
+
+test('host devri: yeni host durumu yeniden yazar ve maç sürer', async () => {
+  const m0 = reduce(newRound(null, two, 'classic'), { t: 'move', idx: 0 }, 'a', two);
+  const toasts = [];
+  const gB = fakeSdk({ me: 'b', hostId: 'a', players: two, state: { match: m0 } });
+  const mb = new OnlineMatch(gB, { variant: 'classic', onToast: (k, v) => toasts.push({ k, v }) });
+  gB.rooms.hostId = 'b';
+  gB.emit('host', 'b');
+  assert.ok(gB.stateWrites.some((w) => w.key === 'match'));
+  assert.ok(toasts.some((t) => t.k === 'room.hostChanged'));
+  assert.equal(mb.move(4), true);
+  assert.equal(mb.match.g.board[4], 'O');
+  mb.dispose();
 });

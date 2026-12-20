@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { OnlineMatch } from '../game/js/net.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const candidates = [process.env.CAYAGAME_SDK, ...['GameCaYaDev-System', 'gamecayadev-system'].map((d) => path.join(here, '..', '..', d, 'public', 'sdk', 'v1', 'cayagame.js'))].filter(Boolean);
+const candidates = [process.env.CAYAGAME_SDK, path.join(here, '..', 'game', 'vendor', 'cayagame.js'), ...['GameCaYaDev-System', 'gamecayadev-system'].map((d) => path.join(here, '..', '..', d, 'public', 'sdk', 'v1', 'cayagame.js'))].filter(Boolean);
 const SDK = candidates.find((p) => fs.existsSync(p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -60,4 +60,13 @@ test('iki oyuncu odada tam bir el oynar (gerçek SDK, tek başına kip)', { skip
   assert.equal(ma.match.round, m0.round + 1);
   assert.equal(ma.match.x, m0.o);
   ma.dispose(); mb.dispose();
+});
+
+test('SDK 1.0.3: rooms.report ve bildirim çağrısı çalışır', { skip: !SDK && 'SDK dosyası bulunamadı (CAYAGAME_SDK)' }, async () => {
+  const code = fs.readFileSync(SDK, 'utf8');
+  const A = sdkInstance(code);
+  await A.init({ languages: { default: 'tr', supported: ['tr'] }, manifest: false });
+  assert.equal(A.version, '1.0.3');
+  const res = await A.rooms.report('other-player');
+  assert.equal(res.ok, true);
 });

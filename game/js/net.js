@@ -102,17 +102,25 @@ export function hostSync(m, players, variant) {
  * Oda bağlantısı. `G` = CaYaGame. Olaylar: onChange(match), onEmote({from, e}), onToast(key, vars).
  */
 export class OnlineMatch {
-  constructor(G, { variant = 'classic', rating = 1000, onChange = () => {}, onEmote = () => {}, onToast = () => {} } = {}) {
+  constructor(G, { variant = 'classic', rating = 1000, disconnectGraceMs = 20000, onChange = () => {}, onEmote = () => {}, onToast = () => {} } = {}) {
     this.G = G; this.pref = variant; this.rating = rating;
+    this.disconnectGraceMs = disconnectGraceMs;
     this.onChange = onChange; this.onEmote = onEmote; this.onToast = onToast;
     this.offs = [];
+    this.disconnected = new Set();
+    this.disconnectTimers = new Map();
     const on = (ev, fn) => this.offs.push(G.on(ev, fn));
     on('message', (e) => this.message(e));
     on('state', (e) => { if (e.key === 'match' || e.key.startsWith('players.')) this.onChange(this.match); });
-    on('player-join', () => this.sync('join'));
+    on('player-join', (p) => this.onPlayerUpdate(p, 'join'));
+    on('player-update', (p) => this.onPlayerUpdate(p, 'update'));
     on('player-leave', (p) => this.leave(p));
-    on('host', () => this.sync('host'));
+    on('host', (hostId) => this.onHost(hostId));
     on('room', () => this.start());
+    on('start', () => this.sync('start'));
+    on('resume', () => this.resync());
+    on('visibility', (d) => { if (d && !d.hidden) this.resync(); });
+    on('net', (d) => { if (!d || d.online !== false) this.resync(); });
   }
 
   get match() { return this.G.rooms.state.match || null; }
@@ -127,6 +135,8 @@ export class OnlineMatch {
   get variantLocked() { const info = this.G.rooms.info; return Boolean(info && VARIANT_IDS.includes(info.mode)); }
 
   start() {
+    this.clearDisconnectTimers();
+    this.disconnected.clear();
     this.G.rooms.setMyState('rating', this.rating).catch(() => {});
     this.sync('room');
     this.onChange(this.match);
@@ -138,6 +148,82 @@ export class OnlineMatch {
       this.askTimer = setTimeout(() => ask(n + 1), 700);
     };
     this.askTimer = setTimeout(() => ask(0), 450);
+  }
+
+  /** Sekme dönüşü / yeniden bağlanma: mevcut durum eski kalmış olabileceği için host'tan taze durum ister. */
+  resync() {
+    if (!this.G.rooms.inRoom) return;
+    this.G.rooms.setMyState('rating', this.rating).catch(() => {});
+    if (this.G.rooms.isHost) {
+      const next = hostSync(this.match, this.G.rooms.players, this.variant);
+      if (next) this.write(next);
+      else if (this.match) this.write(this.match);
+    } else {
+      this.G.rooms.send({ t: 'hello' }, { to: 'host' }).catch(() => {});
+    }
+    this.onChange(this.match);
+  }
+
+  onPlayerUpdate(p, kind) {
+    if (p && p.id) {
+      if (p.connected === false) {
+        if (!this.disconnected.has(p.id)) {
+          this.disconnected.add(p.id);
+          if (p.id !== this.me) this.onToast('room.disconnectedToast', { name: p.name || '?' });
+        }
+        this.armDisconnectTimer(p.id);
+      } else {
+        const wasOff = this.disconnected.has(p.id);
+        this.clearDisconnectTimer(p.id);
+        this.disconnected.delete(p.id);
+        if (wasOff && p.id !== this.me) {
+          this.onToast('room.reconnected', { name: p.name || '?' });
+          if (this.G.rooms.isHost && this.match) this.write(this.match);
+        }
+      }
+    }
+    this.sync(kind);
+  }
+
+  armDisconnectTimer(playerId) {
+    if (!this.G.rooms.isHost || !playerId || this.disconnectTimers.has(playerId)) return;
+    const t = setTimeout(() => {
+      this.disconnectTimers.delete(playerId);
+      if (!this.G.rooms.inRoom || !this.G.rooms.isHost) return;
+      const cur = this.G.rooms.players.find((x) => x.id === playerId);
+      if (cur && cur.connected !== false) return;
+      const ended = onLeave(this.match, playerId);
+      if (ended) this.write(ended);
+    }, this.disconnectGraceMs);
+    this.disconnectTimers.set(playerId, t);
+  }
+
+  clearDisconnectTimer(playerId) {
+    const t = this.disconnectTimers.get(playerId);
+    if (t) { clearTimeout(t); this.disconnectTimers.delete(playerId); }
+  }
+
+  clearDisconnectTimers() {
+    for (const t of this.disconnectTimers.values()) clearTimeout(t);
+    this.disconnectTimers.clear();
+  }
+
+  onHost(hostId) {
+    if (!this.G.rooms.inRoom) return;
+    if (this.G.rooms.isHost) {
+      const next = hostSync(this.match, this.G.rooms.players, this.variant);
+      if (next) this.write(next);
+      else if (this.match) this.write(this.match);
+      for (const p of this.G.rooms.players) {
+        if (p.connected === false) this.armDisconnectTimer(p.id);
+      }
+    } else {
+      this.clearDisconnectTimers();
+      this.G.rooms.send({ t: 'hello' }, { to: 'host' }).catch(() => {});
+    }
+    const hp = this.G.rooms.players.find((x) => x.id === hostId);
+    if (hp) this.onToast('room.hostChanged', { name: hp.name || '?' });
+    this.onChange(this.match);
   }
 
   ratingOf(id) {
@@ -156,8 +242,12 @@ export class OnlineMatch {
   }
 
   leave(p) {
+    if (p && p.id) {
+      this.clearDisconnectTimer(p.id);
+      this.disconnected.delete(p.id);
+    }
     if (this.G.rooms.isHost) this.sync();
-    this.onToast('room.left', { name: p.name || '?' });
+    this.onToast('room.left', { name: (p && p.name) || '?' });
     this.onChange(this.match);
   }
 
@@ -203,5 +293,5 @@ export class OnlineMatch {
     return true;
   }
 
-  dispose() { clearTimeout(this.askTimer); this.offs.forEach((f) => f()); this.offs = []; }
+  dispose() { clearTimeout(this.askTimer); this.clearDisconnectTimers(); this.offs.forEach((f) => f()); this.offs = []; }
 }

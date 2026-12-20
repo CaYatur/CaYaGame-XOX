@@ -3,11 +3,31 @@
   "tagline": "Beş kip, dört zorluk, arkadaşınla çevrim içi.",
   "loading": "Yükleniyor…",
   "variants": {
-    "classic": { "name": "Klasik", "short": "3×3, üçü yan yana", "rules": "Sırayla taş koyun. Yatay, dikey ya da çapraz üç taşı ilk dizen kazanır. Tahta dolarsa berabere." },
-    "fading": { "name": "Kaybolan", "short": "3×3, en çok üç taş", "rules": "Her oyuncunun tahtada en çok üç taşı olur. Dördüncü taşı koyunca en eski taşın kaybolur. Kaybolacak taş soluk yanıp söner. Beraberlik neredeyse yok; {n} hamlede biten oyun berabere sayılır." },
-    "big": { "name": "Büyük tahta", "short": "7×7, dördü yan yana", "rules": "7×7 tahtada dört taşı yan yana dizen kazanır. İki ucu açık üçlü durdurulamaz: rakibinkini erken kapat." },
-    "five": { "name": "Beşli", "short": "13×13, beşi yan yana", "rules": "13×13 tahtada beş taşı yan yana dizen kazanır. Aynı anda iki tehdit kurmak çoğu zaman zaferdir." },
-    "ultimate": { "name": "Süper XOX", "short": "Tahta içinde tahta", "rules": "Büyük tahtanın her karesinde küçük bir XOX var. Küçük tahtada taşı hangi kareye koyarsan rakibin büyük tahtada o kareye karşılık gelen küçük tahtada oynamak zorunda. O tahta bittiyse istediği yere oynar. Küçük tahtayı kazanan büyük tahtada o kareyi alır; büyük tahtada üçü yan yana dizen kazanır. Hepsi biter ve dizi yoksa çok küçük tahta alan kazanır." }
+    "classic": {
+      "name": "Klasik",
+      "short": "3×3, üçü yan yana",
+      "rules": "Sırayla taş koyun. Yatay, dikey ya da çapraz üç taşı ilk dizen kazanır. Tahta dolarsa berabere."
+    },
+    "fading": {
+      "name": "Kaybolan",
+      "short": "3×3, en çok üç taş",
+      "rules": "Her oyuncunun tahtada en çok üç taşı olur. Dördüncü taşı koyunca en eski taşın kaybolur. Kaybolacak taş soluk yanıp söner. Beraberlik neredeyse yok; {n} hamlede biten oyun berabere sayılır."
+    },
+    "big": {
+      "name": "Büyük tahta",
+      "short": "7×7, dördü yan yana",
+      "rules": "7×7 tahtada dört taşı yan yana dizen kazanır. İki ucu açık üçlü durdurulamaz: rakibinkini erken kapat."
+    },
+    "five": {
+      "name": "Beşli",
+      "short": "13×13, beşi yan yana",
+      "rules": "13×13 tahtada beş taşı yan yana dizen kazanır. Aynı anda iki tehdit kurmak çoğu zaman zaferdir."
+    },
+    "ultimate": {
+      "name": "Süper XOX",
+      "short": "Tahta içinde tahta",
+      "rules": "Büyük tahtanın her karesinde küçük bir XOX var. Küçük tahtada taşı hangi kareye koyarsan rakibin büyük tahtada o kareye karşılık gelen küçük tahtada oynamak zorunda. O tahta bittiyse istediği yere oynar. Küçük tahtayı kazanan büyük tahtada o kareyi alır; büyük tahtada üçü yan yana dizen kazanır. Hepsi biter ve dizi yoksa çok küçük tahta alan kazanır."
+    }
   },
   "menu": {
     "mode": "Kip",
@@ -35,7 +55,12 @@
     "onlineOnSite": "Çevrim içi oyun game.cayadev.com'da açılır.",
     "onlineHint": "Hızlı eşleşme aynı kipi seçen biriyle eşleştirir. Oda kurup davet bağlantısını da gönderebilirsin."
   },
-  "levels": { "easy": "Kolay", "normal": "Orta", "hard": "Zor", "expert": "Usta" },
+  "levels": {
+    "easy": "Kolay",
+    "normal": "Orta",
+    "hard": "Zor",
+    "expert": "Usta"
+  },
   "player": {
     "you": "Sen",
     "guest": "Misafir",
@@ -95,7 +120,17 @@
     "variant": "Kip (oda sahibi seçer)",
     "leave": "Odadan çık",
     "emotes": "Tepki gönder",
-    "failed": "Odaya bağlanılamadı."
+    "failed": "Odaya bağlanılamadı.",
+    "report": "Bildir",
+    "reportPlayer": "{name} oyuncusunu bildir",
+    "reportFailed": "Bildirim gönderilemedi.",
+    "you": "Sen",
+    "host": "Oda sahibi",
+    "disconnected": "Bağlantı koptu",
+    "disconnectedToast": "{name} bağlantısı koptu",
+    "oppDisconnected": "{name} bağlantısı koptu, yeniden bağlanması bekleniyor…",
+    "reconnected": "{name} yeniden bağlandı",
+    "hostChanged": "Yeni oda sahibi: {name}"
   },
   "replay": {
     "title": "Tekrarlar",
@@ -110,7 +145,11 @@
     "first": "Başa",
     "last": "Sona",
     "close": "Tekrarı kapat",
-    "result": { "X": "X kazandı", "O": "O kazandı", "draw": "Berabere" }
+    "result": {
+      "X": "X kazandı",
+      "O": "O kazandı",
+      "draw": "Berabere"
+    }
   },
   "board": {
     "title": "Skor tablosu",
@@ -124,25 +163,72 @@
   "ach": {
     "title": "Başarımlar",
     "progress": "{n}/{total} açıldı",
-    "first-win": { "name": "İlk zafer", "desc": "Bir oyun kazan." },
-    "online-win": { "name": "Çevrim içi zafer", "desc": "Bir odada başka bir oyuncuyu yen." },
-    "ten-wins": { "name": "On galibiyet", "desc": "Toplam 10 oyun kazan." },
-    "fifty-wins": { "name": "Elli galibiyet", "desc": "Toplam 50 oyun kazan." },
-    "ultimate-win": { "name": "Tahtaların ustası", "desc": "Süper XOX'ta kazan." },
-    "fading-win": { "name": "Hafıza oyunu", "desc": "Kaybolan kipinde kazan." },
-    "five-win": { "name": "Beşi bir yerde", "desc": "Beşli kipinde kazan." },
-    "expert-win": { "name": "Ustayı yenen", "desc": "Klasik dışında bir kipte Usta bilgisayarı ipucusuz yen." },
-    "expert-draw": { "name": "Geçilmez savunma", "desc": "Klasik kipte Usta bilgisayarla ipucusuz berabere kal." },
-    "streak-5": { "name": "Seri katil", "desc": "Orta ya da üstü düzeyde 5 oyunu üst üste kazan." },
-    "all-modes": { "name": "Her kipte bir", "desc": "Beş kipin hepsinde en az bir kez kazan." },
-    "flawless": { "name": "Kusursuz", "desc": "Klasik, büyük tahta ya da beşlide en az hamleyle kazan." },
-    "rating-1300": { "name": "Yükselen yıldız", "desc": "1300 puana ulaş." },
-    "hundred-games": { "name": "Yüz oyun", "desc": "100 oyun bitir." }
+    "first-win": {
+      "name": "İlk zafer",
+      "desc": "Bir oyun kazan."
+    },
+    "online-win": {
+      "name": "Çevrim içi zafer",
+      "desc": "Bir odada başka bir oyuncuyu yen."
+    },
+    "ten-wins": {
+      "name": "On galibiyet",
+      "desc": "Toplam 10 oyun kazan."
+    },
+    "fifty-wins": {
+      "name": "Elli galibiyet",
+      "desc": "Toplam 50 oyun kazan."
+    },
+    "ultimate-win": {
+      "name": "Tahtaların ustası",
+      "desc": "Süper XOX'ta kazan."
+    },
+    "fading-win": {
+      "name": "Hafıza oyunu",
+      "desc": "Kaybolan kipinde kazan."
+    },
+    "five-win": {
+      "name": "Beşi bir yerde",
+      "desc": "Beşli kipinde kazan."
+    },
+    "expert-win": {
+      "name": "Ustayı yenen",
+      "desc": "Klasik dışında bir kipte Usta bilgisayarı ipucusuz yen."
+    },
+    "expert-draw": {
+      "name": "Geçilmez savunma",
+      "desc": "Klasik kipte Usta bilgisayarla ipucusuz berabere kal."
+    },
+    "streak-5": {
+      "name": "Seri katil",
+      "desc": "Orta ya da üstü düzeyde 5 oyunu üst üste kazan."
+    },
+    "all-modes": {
+      "name": "Her kipte bir",
+      "desc": "Beş kipin hepsinde en az bir kez kazan."
+    },
+    "flawless": {
+      "name": "Kusursuz",
+      "desc": "Klasik, büyük tahta ya da beşlide en az hamleyle kazan."
+    },
+    "rating-1300": {
+      "name": "Yükselen yıldız",
+      "desc": "1300 puana ulaş."
+    },
+    "hundred-games": {
+      "name": "Yüz oyun",
+      "desc": "100 oyun bitir."
+    }
   },
   "settings": {
     "title": "Ayarlar",
     "theme": "Tema",
-    "themes": { "night": "Gece", "neon": "Neon", "paper": "Kâğıt", "sunset": "Gün batımı" },
+    "themes": {
+      "night": "Gece",
+      "neon": "Neon",
+      "paper": "Kâğıt",
+      "sunset": "Gün batımı"
+    },
     "sound": "Ses",
     "volume": "Ses düzeyi",
     "hints": "Kaybolacak taşı ve oynanabilir kareleri göster",

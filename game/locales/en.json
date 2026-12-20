@@ -3,11 +3,31 @@
   "tagline": "Five modes, four difficulty levels, play friends online.",
   "loading": "Loading…",
   "variants": {
-    "classic": { "name": "Classic", "short": "3×3, three in a row", "rules": "Take turns placing marks. The first to line up three in a row, column or diagonal wins. A full board is a draw." },
-    "fading": { "name": "Fading", "short": "3×3, three marks max", "rules": "Each player can have at most three marks on the board. When you place your fourth, your oldest mark disappears. The mark about to vanish blinks faintly. Draws are rare; a game that reaches {n} moves is a draw." },
-    "big": { "name": "Big board", "short": "7×7, four in a row", "rules": "Line up four in a row on a 7×7 board. An open three can't be stopped, so close your opponent's early." },
-    "five": { "name": "Five", "short": "13×13, five in a row", "rules": "Line up five in a row on a 13×13 board. Building two threats at once usually wins." },
-    "ultimate": { "name": "Ultimate", "short": "A board in every square", "rules": "Every square of the big board holds a small tic-tac-toe. The square you pick inside a small board sends your opponent to the matching small board. If that board is finished, they can play anywhere. Winning a small board claims that square of the big board; three big squares in a row wins. If all boards finish without a line, whoever won more small boards wins." }
+    "classic": {
+      "name": "Classic",
+      "short": "3×3, three in a row",
+      "rules": "Take turns placing marks. The first to line up three in a row, column or diagonal wins. A full board is a draw."
+    },
+    "fading": {
+      "name": "Fading",
+      "short": "3×3, three marks max",
+      "rules": "Each player can have at most three marks on the board. When you place your fourth, your oldest mark disappears. The mark about to vanish blinks faintly. Draws are rare; a game that reaches {n} moves is a draw."
+    },
+    "big": {
+      "name": "Big board",
+      "short": "7×7, four in a row",
+      "rules": "Line up four in a row on a 7×7 board. An open three can't be stopped, so close your opponent's early."
+    },
+    "five": {
+      "name": "Five",
+      "short": "13×13, five in a row",
+      "rules": "Line up five in a row on a 13×13 board. Building two threats at once usually wins."
+    },
+    "ultimate": {
+      "name": "Ultimate",
+      "short": "A board in every square",
+      "rules": "Every square of the big board holds a small tic-tac-toe. The square you pick inside a small board sends your opponent to the matching small board. If that board is finished, they can play anywhere. Winning a small board claims that square of the big board; three big squares in a row wins. If all boards finish without a line, whoever won more small boards wins."
+    }
   },
   "menu": {
     "mode": "Mode",
@@ -35,7 +55,12 @@
     "onlineOnSite": "Online play opens on game.cayadev.com.",
     "onlineHint": "Quick match pairs you with someone in the same mode. You can also create a room and send the invite link."
   },
-  "levels": { "easy": "Easy", "normal": "Medium", "hard": "Hard", "expert": "Expert" },
+  "levels": {
+    "easy": "Easy",
+    "normal": "Medium",
+    "hard": "Hard",
+    "expert": "Expert"
+  },
   "player": {
     "you": "You",
     "guest": "Guest",
@@ -95,7 +120,17 @@
     "variant": "Mode (host picks)",
     "leave": "Leave room",
     "emotes": "Send a reaction",
-    "failed": "Couldn't connect to the room."
+    "failed": "Couldn't connect to the room.",
+    "report": "Report",
+    "reportPlayer": "Report {name}",
+    "reportFailed": "Couldn't send report.",
+    "you": "You",
+    "host": "Host",
+    "disconnected": "Disconnected",
+    "disconnectedToast": "{name} disconnected",
+    "oppDisconnected": "{name} disconnected, waiting to reconnect…",
+    "reconnected": "{name} reconnected",
+    "hostChanged": "New room host: {name}"
   },
   "replay": {
     "title": "Replays",
@@ -110,7 +145,11 @@
     "first": "Start",
     "last": "End",
     "close": "Close replay",
-    "result": { "X": "X won", "O": "O won", "draw": "Draw" }
+    "result": {
+      "X": "X won",
+      "O": "O won",
+      "draw": "Draw"
+    }
   },
   "board": {
     "title": "Leaderboard",
@@ -124,25 +163,72 @@
   "ach": {
     "title": "Achievements",
     "progress": "{n}/{total} unlocked",
-    "first-win": { "name": "First win", "desc": "Win a game." },
-    "online-win": { "name": "Online victory", "desc": "Beat another player in a room." },
-    "ten-wins": { "name": "Ten wins", "desc": "Win 10 games in total." },
-    "fifty-wins": { "name": "Fifty wins", "desc": "Win 50 games in total." },
-    "ultimate-win": { "name": "Master of boards", "desc": "Win a game of Ultimate." },
-    "fading-win": { "name": "Memory game", "desc": "Win in Fading mode." },
-    "five-win": { "name": "High five", "desc": "Win in Five mode." },
-    "expert-win": { "name": "Expert slayer", "desc": "Beat the Expert computer without hints in any mode except Classic." },
-    "expert-draw": { "name": "Iron defense", "desc": "Hold the Expert computer to a draw in Classic without hints." },
-    "streak-5": { "name": "On fire", "desc": "Win 5 games in a row at Medium or above." },
-    "all-modes": { "name": "One of each", "desc": "Win at least once in all five modes." },
-    "flawless": { "name": "Flawless", "desc": "Win Classic, Big board or Five in the fewest possible moves." },
-    "rating-1300": { "name": "Rising star", "desc": "Reach a rating of 1300." },
-    "hundred-games": { "name": "Hundred games", "desc": "Finish 100 games." }
+    "first-win": {
+      "name": "First win",
+      "desc": "Win a game."
+    },
+    "online-win": {
+      "name": "Online victory",
+      "desc": "Beat another player in a room."
+    },
+    "ten-wins": {
+      "name": "Ten wins",
+      "desc": "Win 10 games in total."
+    },
+    "fifty-wins": {
+      "name": "Fifty wins",
+      "desc": "Win 50 games in total."
+    },
+    "ultimate-win": {
+      "name": "Master of boards",
+      "desc": "Win a game of Ultimate."
+    },
+    "fading-win": {
+      "name": "Memory game",
+      "desc": "Win in Fading mode."
+    },
+    "five-win": {
+      "name": "High five",
+      "desc": "Win in Five mode."
+    },
+    "expert-win": {
+      "name": "Expert slayer",
+      "desc": "Beat the Expert computer without hints in any mode except Classic."
+    },
+    "expert-draw": {
+      "name": "Iron defense",
+      "desc": "Hold the Expert computer to a draw in Classic without hints."
+    },
+    "streak-5": {
+      "name": "On fire",
+      "desc": "Win 5 games in a row at Medium or above."
+    },
+    "all-modes": {
+      "name": "One of each",
+      "desc": "Win at least once in all five modes."
+    },
+    "flawless": {
+      "name": "Flawless",
+      "desc": "Win Classic, Big board or Five in the fewest possible moves."
+    },
+    "rating-1300": {
+      "name": "Rising star",
+      "desc": "Reach a rating of 1300."
+    },
+    "hundred-games": {
+      "name": "Hundred games",
+      "desc": "Finish 100 games."
+    }
   },
   "settings": {
     "title": "Settings",
     "theme": "Theme",
-    "themes": { "night": "Night", "neon": "Neon", "paper": "Paper", "sunset": "Sunset" },
+    "themes": {
+      "night": "Night",
+      "neon": "Neon",
+      "paper": "Paper",
+      "sunset": "Sunset"
+    },
     "sound": "Sound",
     "volume": "Volume",
     "hints": "Show the vanishing mark and playable squares",

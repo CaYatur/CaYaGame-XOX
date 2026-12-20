@@ -55,6 +55,13 @@ let usingKeyboard = false;
   wireMenu(); wireGame(); wireSheet();
   document.addEventListener('pointerdown', () => { usingKeyboard = false; unlockSound(); }, { capture: true });
   document.addEventListener('keydown', (e) => { usingKeyboard = true; if (e.key === 'Escape') closeSheet(); unlockSound(); }, { capture: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && session && session.kind === 'online') {
+      session.pending = null;
+      online.resync();
+      renderOnline();
+    }
+  });
 
   $('boot').hidden = true; $('app').hidden = false;
   relabel();
@@ -353,6 +360,13 @@ function wireGame() {
   $('emotes').innerHTML = Object.entries(EMOTES).map(([k, v]) => `<button type="button" data-e="${k}" aria-label="${esc(v)}">${esc(v)}</button>`).join('');
   $('emotes').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (b) online.emote(b.dataset.e); });
   $('room-variant').addEventListener('change', (e) => { if (!online.setVariant(e.target.value)) renderOnline(); });
+  $('room-players').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-report]');
+    if (!b) return;
+    const pid = b.dataset.report;
+    if (!pid || pid === G.rooms.me || !G.rooms.report) return;
+    G.rooms.report(pid).catch((err) => { if (err && err.code !== 'CANCELLED') toast(t('room.reportFailed')); });
+  });
 
   // tekrar denetimleri
   $('rp-first').addEventListener('click', () => replayStep(0));
@@ -494,7 +508,12 @@ function renderOnline() {
     if (myMark && m.rematch && m.rematch[oppId] && !m.rematch[G.rooms.me]) sub = t('game.rematchAsked', { name: oppName() });
     else if (!oId || !xId || !G.rooms.players.some((p) => p.id === oppId)) sub = t('room.waiting');
   } else if (!myMark) status = t('room.spectating') + ' · ' + t('game.markTurn', { mark: g.turn });
-  else status = g.turn === myMark ? t('game.yourTurn') : t('game.theirTurn', { name: oppName() });
+  else {
+    status = g.turn === myMark ? t('game.yourTurn') : t('game.theirTurn', { name: oppName() });
+    const oppId = myMark === 'X' ? oId : xId;
+    const oppPlayer = G.rooms.players.find((p) => p.id === oppId);
+    if (oppPlayer && oppPlayer.connected === false) sub = t('room.oppDisconnected', { name: oppName() });
+  }
   $('status').textContent = status;
   $('substatus').textContent = sub || (m && m.g ? subStatus(g, interactive) : '');
 
@@ -503,6 +522,7 @@ function renderOnline() {
   $('btn-menu').textContent = t('room.leave');
   $('actions').hidden = false; $('replay-bar').hidden = true; $('online-bar').hidden = false;
   $('room-code').textContent = G.rooms.code ? t('room.code', { code: G.rooms.code }) : '';
+  renderRoomPlayers();
   const vp = $('variant-pick');
   vp.hidden = !(G.rooms.isHost && !online.variantLocked && (!m || !m.g || m.g.result || m.waiting));
   const rv = $('room-variant');
@@ -521,6 +541,28 @@ function renderOnline() {
       presentResult(outcome, rec);
     } else presentResult('draw', null);
   } else if (m && m.g && !m.g.result) { $('result').hidden = true; clearTimeout(resultTimer); }
+}
+
+function renderRoomPlayers() {
+  const wrap = $('room-players');
+  if (!wrap) return;
+  const players = G.rooms.players || [];
+  const me = G.rooms.me;
+  const hostId = G.rooms.hostId;
+  wrap.innerHTML = players.map((p) => {
+    const isMe = p.id === me;
+    const isHost = p.id === hostId;
+    const off = p.connected === false;
+    const tags = [];
+    if (isMe) tags.push(`<span class="room-tag">${esc(t('room.you'))}</span>`);
+    if (isHost) tags.push(`<span class="room-tag">${esc(t('room.host'))}</span>`);
+    if (p.spectator) tags.push(`<span class="room-tag">${esc(t('room.spectating'))}</span>`);
+    if (off) tags.push(`<span class="room-tag off">${esc(t('room.disconnected'))}</span>`);
+    const reportBtn = !isMe && G.rooms.report
+      ? `<button class="btn tiny danger-soft" type="button" data-report="${esc(p.id)}" aria-label="${esc(t('room.reportPlayer', { name: p.name || '?' }))}">${esc(t('room.report'))}</button>`
+      : '';
+    return `<div class="room-player${off ? ' off' : ''}"><span>${esc(p.name || '?')}</span>${tags.join('')}${reportBtn}</div>`;
+  }).join('');
 }
 
 function showEmote({ from, e }) {
