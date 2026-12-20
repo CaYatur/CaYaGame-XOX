@@ -446,7 +446,6 @@ async function goOnline(how, code) {
     else if (how === 'create') await G.rooms.create({ mode: profile.settings.variant, private: true, maxPlayers: 2 });
     else if (how === 'join') await G.rooms.join(code);
     else await G.rooms.openLobby();
-    if (G.rooms.inRoom) enterOnline();
   } catch (e) { if (e && e.code !== 'CANCELLED') toast(t('room.failed')); }
 }
 
