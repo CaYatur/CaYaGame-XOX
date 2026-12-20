@@ -2,7 +2,7 @@
 
 # XOX · CaYaGame
 
-[Türkçe](README.md)
+[Türkçe](README.md) · Player guide: [ABOUT.en.md](ABOUT.en.md) · [ABOUT.tr.md](ABOUT.tr.md)
 
 Tic-tac-toe in five modes, made for [game.cayadev.com](https://game.cayadev.com). Play the computer at four levels, two people on one device, or a friend in an online room. Turkish and English. No dependencies: plain HTML, CSS and JavaScript modules.
 

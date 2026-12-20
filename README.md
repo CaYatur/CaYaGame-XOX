@@ -2,7 +2,7 @@
 
 # XOX · CaYaGame
 
-[English](README.en.md)
+[English](README.en.md) · Oyuncu tanıtımı: [ABOUT.tr.md](ABOUT.tr.md) · [ABOUT.en.md](ABOUT.en.md)
 
 [game.cayadev.com](https://game.cayadev.com) için yapılmış, beş kipli bir XOX. Bilgisayara karşı dört zorlukta, aynı cihazda iki kişi ya da çevrim içi odada arkadaşınla oynanır. Türkçe ve İngilizce. Hiçbir bağımlılığı yok: düz HTML, CSS ve JavaScript modülleri.
 
