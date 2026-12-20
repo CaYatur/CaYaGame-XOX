@@ -19,7 +19,7 @@ Tic-tac-toe in five modes, made for [game.cayadev.com](https://game.cayadev.com)
 ## Features
 
 - **Computer opponent, four levels (Easy, Medium, Hard, Expert):** full minimax in Classic (Expert never loses), alpha-beta search in Fading, window scoring with a shallow search on the big boards, Monte Carlo tree search in Ultimate.
-- **Online:** quick match (same mode), private rooms with invite links, the site's room list, rematches, series score, quick reactions, spectators, host picks the mode. If a player leaves, the round goes to the one who stayed.
+- **Online:** quick match (same mode), private rooms with invite links, the site's room list, rematches, series score, quick reactions, spectators, host picks the mode. If a player leaves, the round goes to the one who stayed. Anyone except yourself can be reported from the room player list. Returning from another tab resyncs the board.
 - **Same device:** the starting player alternates every round.
 - **Replays:** your last 12 games, move by move, with play/pause and a slider.
 - **Rating (Elo-like), stats and streaks:** beating a stronger opponent earns more. Games with a hint or undo don't count.
@@ -43,7 +43,7 @@ The game id is `xox`, at `/en/g/xox`. For later versions, bump `version` in `cay
 node tools/serve.js        # http://localhost:8080/game/
 ```
 
-The game loads the CaYaGame SDK from, in order: the site's `/sdk/v1/cayagame.js`, an optional local copy at `game/vendor/cayagame.js` (git-ignored), `https://game.cayadev.com/sdk/v1/cayagame.js`. Off the site, the SDK runs in its standalone mode: guest player, local saves and a test room that works between tabs of the same browser (open the game in two tabs to try online play). If none loads, the game falls back to its own small offline mode; add `?sdk=offline` to force it. Add `?lang=en` to try another language.
+The game loads CaYaGame SDK 1.0.3 from, in order: the site's `/sdk/v1/cayagame.js`, the bundled copy at `game/vendor/cayagame.js`, `https://game.cayadev.com/sdk/v1/cayagame.js`. Off the site, the SDK runs in its standalone mode: guest player, local saves and a test room that works between tabs of the same browser (open the game in two tabs to try online play). If none loads, the game falls back to its own small offline mode; add `?sdk=offline` to force it. Add `?lang=en` to try another language.
 
 ## Tests
 
@@ -54,7 +54,7 @@ npm run validate           # check cayagame.json
 
 - Rules engine, AI, online match logic, profile/rating/achievements and `cayagame.json` tests.
 - A browserless UI smoke test: the game opens in a tiny fake DOM, games are played from the menu, replays and panels are opened.
-- A room test with the real SDK: two SDK instances in standalone mode join one room and play a round and a rematch. Point `CAYAGAME_SDK` at the SDK file, or keep a `GameCaYaDev-System` clone next to this repo; otherwise the test is skipped.
+- A room test with the real SDK: two SDK instances in standalone mode join one room and play a round and a rematch. The default SDK is `game/vendor/cayagame.js` (1.0.3); `CAYAGAME_SDK` can point at another file.
 - `tools/validate.js` runs game.cayadev.com's own validator (`GAMECAYADEV_DIR` or the neighbouring `GameCaYaDev-System` clone) the same way the importer does; without it, only the game's own checks run.
 
 ## Images

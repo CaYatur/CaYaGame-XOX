@@ -95,7 +95,16 @@
     "variant": "Mode (host picks)",
     "leave": "Leave room",
     "emotes": "Send a reaction",
-    "failed": "Couldn't connect to the room."
+    "failed": "Couldn't connect to the room.",
+    "players": "Players in the room",
+    "host": "Host",
+    "report": "Report",
+    "reportPlayer": "Report {name}",
+    "reported": "Report sent.",
+    "reportFailed": "Couldn't send the report.",
+    "disconnected": "Disconnected",
+    "offline": "Connection lost, reconnecting…",
+    "moveFailed": "Couldn't send the move. Try again."
   },
   "replay": {
     "title": "Replays",

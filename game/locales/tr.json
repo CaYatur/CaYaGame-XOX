@@ -95,7 +95,16 @@
     "variant": "Kip (oda sahibi seçer)",
     "leave": "Odadan çık",
     "emotes": "Tepki gönder",
-    "failed": "Odaya bağlanılamadı."
+    "failed": "Odaya bağlanılamadı.",
+    "players": "Odadaki oyuncular",
+    "host": "Oda sahibi",
+    "report": "Bildir",
+    "reportPlayer": "{name} adlı oyuncuyu bildir",
+    "reported": "Bildirim alındı.",
+    "reportFailed": "Bildirim gönderilemedi.",
+    "disconnected": "Bağlantı koptu",
+    "offline": "Bağlantı koptu, yeniden bağlanılıyor…",
+    "moveFailed": "Hamle gönderilemedi, yeniden dene."
   },
   "replay": {
     "title": "Tekrarlar",

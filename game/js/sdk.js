@@ -1,7 +1,7 @@
 /*
  * CaYaGame SDK yükleyici.
  * 1) game.cayadev.com'da: /sdk/v1/cayagame.js
- * 2) yerel geliştirme: vendor/cayagame.js (isteğe bağlı kopya, depoya girmez)
+ * 2) depodaki kopya: vendor/cayagame.js (SDK 1.0.3)
  * 3) https://game.cayadev.com/sdk/v1/cayagame.js (SDK'nın tek başına kipi: misafir, yerel kayıt, sekmeler arası oda)
  * 4) hiçbiri yüklenemezse: oyunun kendi küçük çevrim dışı yedeği (yalnız tek cihazda oyun)
  */
@@ -126,6 +126,7 @@ function offlineSdk() {
     rooms: {
       inRoom: false, info: null, code: null, me: player.id, isHost: false, hostId: null, players: [], state: {},
       openLobby: notInRoom, quickJoin: notInRoom, create: notInRoom, join: notInRoom, leave: async () => true, send: notInRoom, setState: notInRoom, setMyState: notInRoom,
+      report: async () => ({ ok: true, local: true }),
     },
   };
   return api;

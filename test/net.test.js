@@ -60,4 +60,62 @@ test('host eşitlemesi: ayrılan, bekleyen, yeni gelen oyuncu', () => {
   const w = hostSync(null, [P('a')], 'five');
   const started = hostSync(w, [P('a'), P('b')], 'five');
   assert.equal(started.g.v, 'five'); assert.equal(started.waiting, false);
+  // sekme değişince bağlantı kopabilir: koltuk duruyorsa el bitmez
+  const held = hostSync(m, [P('a'), P('b', { connected: false })], 'classic');
+  assert.equal(held, null, 'kopuk ama odadaki oyuncu eli bitirmez');
+});
+
+function mockRoom({ me = 'a', hostId = 'a', players, state = {} } = {}) {
+  const listeners = {};
+  const sent = [];
+  const writes = [];
+  const rooms = {
+    inRoom: true, me, hostId, players: players || [P('a'), P('b')],
+    get isHost() { return rooms.hostId === rooms.me; },
+    get state() { return state; },
+    info: { mode: 'classic' },
+    send: async (data, opts) => { sent.push({ data, opts }); return { delivered: 1 }; },
+    setState: async (key, value) => { writes.push({ key, value }); state[key] = value; return { ok: true }; },
+    setMyState: async () => ({ ok: true }),
+  };
+  const G = {
+    rooms,
+    on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); return () => { listeners[ev] = listeners[ev].filter((f) => f !== fn); }; },
+    emit(ev, d) { (listeners[ev] || []).forEach((f) => f(d)); },
+  };
+  return { G, rooms, sent, writes, state };
+}
+
+test('kopuk oyuncu geri gelince host maçı yeniden yayınlar', async () => {
+  const { OnlineMatch, newRound } = await import('../game/js/net.js');
+  const players = [P('a'), P('b', { connected: false })];
+  const match = newRound(null, [P('a'), P('b')], 'classic');
+  const { G, writes } = mockRoom({ me: 'a', hostId: 'a', players, state: { match } });
+  const om = new OnlineMatch(G, { variant: 'classic' });
+  G.emit('player-join', P('b'));
+  await Promise.resolve();
+  assert.ok(writes.some((w) => w.key === 'match' && w.value && w.value.g), 'host güncel tahtayı yeniden yazar');
+  om.dispose();
+});
+
+test('konuk sekmeden dönünce host\'tan durumu yeniden ister', async () => {
+  const { OnlineMatch, newRound } = await import('../game/js/net.js');
+  const match = newRound(null, [P('a'), P('b')], 'classic');
+  const { G, sent } = mockRoom({ me: 'b', hostId: 'a', players: [P('a'), P('b')], state: { match } });
+  const om = new OnlineMatch(G, { variant: 'classic' });
+  om.resync();
+  await new Promise((r) => setTimeout(r, 120));
+  assert.ok(sent.some((s) => s.data && s.data.t === 'hello' && s.opts && s.opts.to === 'host'), 'hello host\'a gider');
+  om.dispose();
+});
+
+test('konuk hamlesi gönderilemezse istek başarısız döner', async () => {
+  const { OnlineMatch, newRound } = await import('../game/js/net.js');
+  const match = newRound(null, [P('a'), P('b')], 'classic');
+  const { G, rooms } = mockRoom({ me: 'b', hostId: 'a', state: { match } });
+  rooms.send = async () => { throw Object.assign(new Error('OFFLINE'), { code: 'OFFLINE' }); };
+  const om = new OnlineMatch(G, { variant: 'classic' });
+  const ok = await om.move(0);
+  assert.equal(ok, false);
+  om.dispose();
 });

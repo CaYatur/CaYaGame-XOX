@@ -19,7 +19,7 @@
 ## Özellikler
 
 - **Bilgisayar rakip, dört düzey (Kolay, Orta, Zor, Usta):** klasikte tam minimax (Usta hiç kaybetmez), kaybolanda alfa-beta araması, büyük tahta ve beşlide dizi puanlaması ile sınırlı arama, Süper XOX'ta Monte Carlo ağaç araması.
-- **Çevrim içi:** hızlı eşleşme (aynı kipi seçenlerle), özel oda ve davet bağlantısı, sitenin oda listesi, rövanş, seri skoru, hızlı tepkiler, izleyici, oda sahibinin kip seçmesi. Oyuncu ayrılırsa el kalana geçer.
+- **Çevrim içi:** hızlı eşleşme (aynı kipi seçenlerle), özel oda ve davet bağlantısı, sitenin oda listesi, rövanş, seri skoru, hızlı tepkiler, izleyici, oda sahibinin kip seçmesi. Oyuncu ayrılırsa el kalana geçer. Odadaki oyuncu listesinden kendini hariç herkes bildirilebilir. Sekmeden dönünce tahta yeniden eşitlenir.
 - **Aynı cihazda iki kişi:** her elde başlayan değişir.
 - **Tekrar izleme:** son 12 oyun hamle hamle, oynat/durdur ve kaydırıcıyla.
 - **Puan (Elo benzeri), istatistik ve seri:** güçlü rakibi yenmek daha çok puan getirir. İpucu ya da geri alma kullanılan oyun puana sayılmaz.
@@ -43,7 +43,7 @@ Oyunun kimliği `xox`, adresi `/tr/g/xox`. Sonraki sürümler için `cayagame.js
 node tools/serve.js        # http://localhost:8080/game/
 ```
 
-Oyun CaYaGame SDK'sını sırayla şuralardan yüklemeyi dener: sitedeki `/sdk/v1/cayagame.js`, isteğe bağlı yerel kopya `game/vendor/cayagame.js` (depoya girmez), `https://game.cayadev.com/sdk/v1/cayagame.js`. SDK site dışında açılınca kendi tek başına kipine geçer: misafir oyuncu, yerel kayıt ve aynı tarayıcının sekmeleri arasında çalışan deneme odası (oyunu iki sekmede açıp çevrim içi kipi deneyebilirsin). Hiçbiri yüklenemezse oyun kendi küçük çevrim dışı kipine düşer; bunu zorlamak için adrese `?sdk=offline` ekle. Başka dili denemek için `?lang=en`.
+Oyun CaYaGame SDK 1.0.3'ü sırayla şuralardan yüklemeyi dener: sitedeki `/sdk/v1/cayagame.js`, depodaki `game/vendor/cayagame.js`, `https://game.cayadev.com/sdk/v1/cayagame.js`. SDK site dışında açılınca kendi tek başına kipine geçer: misafir oyuncu, yerel kayıt ve aynı tarayıcının sekmeleri arasında çalışan deneme odası (oyunu iki sekmede açıp çevrim içi kipi deneyebilirsin). Hiçbiri yüklenemezse oyun kendi küçük çevrim dışı kipine düşer; bunu zorlamak için adrese `?sdk=offline` ekle. Başka dili denemek için `?lang=en`.
 
 ## Testler
 
@@ -54,7 +54,7 @@ npm run validate           # cayagame.json denetimi
 
 - Kural motoru, yapay zekâ, çevrim içi maç mantığı, profil/puan/başarım ve `cayagame.json` testleri.
 - Tarayıcısız arayüz duman testi: oyun küçük bir sahte DOM'da açılır, menüden oyunlar oynanır, tekrar ve paneller açılır.
-- Gerçek SDK ile oda testi: iki SDK örneği tek başına kipte aynı odaya girip bir el ve rövanş oynar. SDK dosyasının yolu `CAYAGAME_SDK` ile verilir ya da depo yanında bir `GameCaYaDev-System` klonu aranır; bulunamazsa bu test atlanır.
+- Gerçek SDK ile oda testi: iki SDK örneği tek başına kipte aynı odaya girip bir el ve rövanş oynar. Varsayılan SDK `game/vendor/cayagame.js` (1.0.3); `CAYAGAME_SDK` ile başka bir dosya verilebilir.
 - `tools/validate.js` game.cayadev.com'un kendi denetleyicisini (`GAMECAYADEV_DIR` ya da yandaki `GameCaYaDev-System` klonu) içe aktarmadaki gibi çalıştırır; bulamazsa yalnız oyunun kendi denetimlerini yapar.
 
 ## Görseller
@@ -80,6 +80,7 @@ game/                  yayımlanan oyun
   js/main.js           ekranlar ve oyun akışı
   js/profile.js        istatistik, puan, başarımlar
   js/sdk.js            SDK yükleyici ve çevrim dışı yedek
+  vendor/cayagame.js   CaYaGame SDK 1.0.3
   js/sound.js, fx.js   ses ve efektler
   locales/             tr.json, en.json
   assets/              simge, kapak, profil resmi, başarım simgeleri, yazı tipi

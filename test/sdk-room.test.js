@@ -1,7 +1,7 @@
 /*
  * Gerçek CaYaGame SDK ile çevrim içi deneme: SDK'nın tek başına kipi iki "sekme" arasında
  * BroadcastChannel ile oda kurar. İki SDK örneği ayrı vm bağlamlarında çalışır.
- * SDK dosyası: CAYAGAME_SDK ortam değişkeni ya da yandaki GameCaYaDev-System klonu. Yoksa test atlanır.
+ * SDK dosyası: depodaki vendor/cayagame.js (1.0.3), CAYAGAME_SDK ya da yandaki GameCaYaDev-System klonu.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,11 @@ import { fileURLToPath } from 'node:url';
 import { OnlineMatch } from '../game/js/net.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const candidates = [process.env.CAYAGAME_SDK, ...['GameCaYaDev-System', 'gamecayadev-system'].map((d) => path.join(here, '..', '..', d, 'public', 'sdk', 'v1', 'cayagame.js'))].filter(Boolean);
+const candidates = [
+  process.env.CAYAGAME_SDK,
+  path.join(here, '..', 'game', 'vendor', 'cayagame.js'),
+  ...['GameCaYaDev-System', 'gamecayadev-system'].map((d) => path.join(here, '..', '..', d, 'public', 'sdk', 'v1', 'cayagame.js')),
+].filter(Boolean);
 const SDK = candidates.find((p) => fs.existsSync(p));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

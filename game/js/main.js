@@ -51,6 +51,16 @@ let usingKeyboard = false;
   G.on('lang', relabel);
   G.on('player', renderMe);
   G.on('player-join', (p) => { if (session && session.kind === 'online' && p.id !== G.rooms.me) toast(t('room.joined', { name: p.name || '?' })); });
+  G.on('player-update', () => { if (session && session.kind === 'online') renderOnline(); });
+  G.on('resume', wakeOnline);
+  G.on('net', (d) => {
+    if (!session || session.kind !== 'online') return;
+    if (d && d.online) wakeOnline();
+    else toast(t('room.offline'));
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeOnline(); });
+  window.addEventListener('pageshow', wakeOnline);
+  window.addEventListener('focus', wakeOnline);
 
   wireMenu(); wireGame(); wireSheet();
   document.addEventListener('pointerdown', () => { usingKeyboard = false; unlockSound(); }, { capture: true });
@@ -241,7 +251,9 @@ function onCellPlay(idx) {
     // anında geri bildirim: taşı yerelde çiz, host onayıyla kesinleşir
     const opt = applyMove(m.g, idx);
     if (opt) { (online.myMark === 'X' ? sfx.x : sfx.o)(); s.pending = opt; s.pendingAt = Date.now(); renderOnline(); setTimeout(renderOnline, 2600); }
-    online.move(idx);
+    Promise.resolve(online.move(idx)).then((ok) => {
+      if (ok === false && session === s) { s.pending = null; toast(t('room.moveFailed')); renderOnline(); }
+    });
     return;
   }
   if (s.g.result) return;
@@ -352,6 +364,7 @@ function wireGame() {
   });
   $('emotes').innerHTML = Object.entries(EMOTES).map(([k, v]) => `<button type="button" data-e="${k}" aria-label="${esc(v)}">${esc(v)}</button>`).join('');
   $('emotes').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (b) online.emote(b.dataset.e); });
+  $('room-players').addEventListener('click', (e) => { const b = e.target.closest('[data-report]'); if (b) reportPlayer(b.dataset.report); });
   $('room-variant').addEventListener('change', (e) => { if (!online.setVariant(e.target.value)) renderOnline(); });
 
   // tekrar denetimleri
@@ -419,6 +432,7 @@ function renderGame() {
   $('btn-resign').hidden = s.kind !== 'ai' || Boolean(g.result);
   $('btn-menu').textContent = t('game.menu');
   $('online-bar').hidden = true; $('replay-bar').hidden = true; $('actions').hidden = false;
+  $('room-players').hidden = true;
 }
 
 function subStatus(g, interactive) {
@@ -450,12 +464,47 @@ async function goOnline(how, code) {
 }
 
 function enterOnline() {
-  if (session && session.kind === 'online') { renderOnline(); return; }
+  if (session && session.kind === 'online') { wakeOnline(); return; }
   stopTimers();
   session = { kind: 'online', recordedRound: null, pending: null };
   $('result').hidden = true;
   online.start();
   showScreen('game'); renderOnline();
+}
+
+/** Sekmeden / başka sayfadan dönüş: iyimser taşı bırak, odayı yeniden eşitle, tahtayı çiz. */
+function wakeOnline() {
+  if (!session || session.kind !== 'online') return;
+  session.pending = null;
+  if (G.rooms.inRoom) online.resync();
+  renderOnline();
+}
+
+async function reportPlayer(id) {
+  if (!id || id === G.rooms.me || typeof G.rooms.report !== 'function') return;
+  try {
+    const r = await G.rooms.report(id);
+    if (r && r.cancelled) return;
+    toast(t('room.reported'));
+  } catch (_) { toast(t('room.reportFailed')); sfx.bad(); }
+}
+
+function renderRoomPlayers() {
+  const box = $('room-players');
+  if (!box) return;
+  const me = G.rooms.me; const host = G.rooms.hostId;
+  const players = G.rooms.players || [];
+  box.hidden = !players.length;
+  box.innerHTML = players.map((p) => {
+    const you = p.id === me;
+    const tags = [];
+    if (you) tags.push(t('player.you'));
+    if (p.id === host) tags.push(t('room.host'));
+    if (p.spectator) tags.push(t('room.spectating'));
+    if (p.connected === false) tags.push(t('room.disconnected'));
+    const report = you ? '' : `<button type="button" class="btn small report-btn" data-report="${esc(p.id)}" aria-label="${esc(t('room.reportPlayer', { name: p.name || '?' }))}">${esc(t('room.report'))}</button>`;
+    return `<li class="${you ? 'me' : ''}"><img class="avatar sm" alt="" src="${esc(p.avatar || DEFAULT_AVATAR)}"><span class="grow"><b>${esc(p.name || '?')}</b><small>${esc(tags.join(' · '))}</small></span>${report}</li>`;
+  }).join('');
 }
 
 let lastOnlineSig = '';
@@ -503,6 +552,7 @@ function renderOnline() {
   $('btn-menu').textContent = t('room.leave');
   $('actions').hidden = false; $('replay-bar').hidden = true; $('online-bar').hidden = false;
   $('room-code').textContent = G.rooms.code ? t('room.code', { code: G.rooms.code }) : '';
+  renderRoomPlayers();
   const vp = $('variant-pick');
   vp.hidden = !(G.rooms.isHost && !online.variantLocked && (!m || !m.g || m.g.result || m.waiting));
   const rv = $('room-variant');
@@ -575,6 +625,7 @@ function renderReplay(animate) {
   $('replay-bar').hidden = false; $('online-bar').hidden = true;
   $('btn-undo').hidden = true; $('btn-hint').hidden = true; $('btn-resign').hidden = true;
   $('btn-menu').textContent = s.back ? t('replay.close') : t('game.menu');
+  $('room-players').hidden = true;
 }
 
 // ================================================================ paneller

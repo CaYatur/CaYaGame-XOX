@@ -1,4 +1,5 @@
 node_modules/
-game/vendor/
+game/vendor/*
+!game/vendor/cayagame.js
 .DS_Store
 Thumbs.db

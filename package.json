@@ -1,6 +1,6 @@
 {
   "name": "cayagame-xox",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "XOX for game.cayadev.com: five modes, computer opponent, online rooms (CaYaGame SDK).",
   "type": "module",

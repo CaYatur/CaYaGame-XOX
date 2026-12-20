@@ -109,10 +109,13 @@ export class OnlineMatch {
     const on = (ev, fn) => this.offs.push(G.on(ev, fn));
     on('message', (e) => this.message(e));
     on('state', (e) => { if (e.key === 'match' || e.key.startsWith('players.')) this.onChange(this.match); });
-    on('player-join', () => this.sync('join'));
+    on('player-join', () => this.catchUp('join'));
     on('player-leave', (p) => this.leave(p));
-    on('host', () => this.sync('host'));
+    on('player-update', () => this.onChange(this.match));
+    on('host', () => this.catchUp('host'));
     on('room', () => this.start());
+    on('net', (d) => { if (d && d.online) this.resync('net'); });
+    on('resume', () => this.resync('resume'));
   }
 
   get match() { return this.G.rooms.state.match || null; }
@@ -128,16 +131,46 @@ export class OnlineMatch {
 
   start() {
     this.G.rooms.setMyState('rating', this.rating).catch(() => {});
-    this.sync('room');
+    this.catchUp('room');
     this.onChange(this.match);
     // Odaya sonradan giren, host'tan durumu yeniden ister (ilk durum yolda kaybolmuş olabilir).
+    this.askHost({ onlyIfEmpty: true });
+  }
+
+  /** Host'tan maç durumunu yeniden ister. force: sekmeden dönüş / yeniden bağlanma. */
+  askHost({ onlyIfEmpty = false, force = false } = {}) {
     clearTimeout(this.askTimer);
     const ask = (n) => {
-      if (!this.G.rooms.inRoom || this.G.rooms.isHost || (this.match && this.match.g) || n > 4) return;
+      if (!this.G.rooms.inRoom || this.G.rooms.isHost || n > 5) return;
+      if (onlyIfEmpty && !force && this.match && this.match.g) return;
       this.G.rooms.send({ t: 'hello' }, { to: 'host' }).catch(() => {});
       this.askTimer = setTimeout(() => ask(n + 1), 700);
     };
-    this.askTimer = setTimeout(() => ask(0), 450);
+    this.askTimer = setTimeout(() => ask(0), force ? 80 : 450);
+  }
+
+  /**
+   * Sekme gizlenip dönünce, bağlantı yenilenince veya sayfa yeniden görünür olunca:
+   * host durumu yeniden yazar; diğer oyuncu host'tan güncel tahtayı ister.
+   */
+  resync() {
+    if (!this.G.rooms.inRoom) return;
+    this.G.rooms.setMyState('rating', this.rating).catch(() => {});
+    if (this.G.rooms.isHost) this.catchUp();
+    else this.askHost({ force: true });
+    this.onChange(this.match);
+  }
+
+  /** Host: eşitle ve mevcut maçı yeniden yayınla (yeniden bağlanan oyuncu kaçırmış olabilir). */
+  catchUp() {
+    const G = this.G;
+    if (!G.rooms.inRoom) return;
+    if (G.rooms.isHost) {
+      const next = hostSync(this.match, G.rooms.players, this.variant);
+      if (next) this.write(next);
+      else if (this.match) this.write(this.match);
+    }
+    this.onChange(this.match);
   }
 
   ratingOf(id) {
@@ -156,7 +189,7 @@ export class OnlineMatch {
   }
 
   leave(p) {
-    if (this.G.rooms.isHost) this.sync();
+    if (this.G.rooms.isHost) this.catchUp();
     this.onToast('room.left', { name: p.name || '?' });
     this.onChange(this.match);
   }
@@ -179,13 +212,13 @@ export class OnlineMatch {
 
   /** Oyuncunun kendi isteği: host ise doğrudan uygular, değilse host'a yollar. */
   request(msg) {
+    if (!this.G.rooms.inRoom) return Promise.resolve(false);
     if (this.G.rooms.isHost) {
       const next = reduce(this.match, msg, this.me, this.G.rooms.players);
-      if (next) { this.write(next); return true; }
-      return false;
+      if (next) { this.write(next); return Promise.resolve(true); }
+      return Promise.resolve(false);
     }
-    this.G.rooms.send(msg, { to: 'host' }).catch(() => {});
-    return true;
+    return this.G.rooms.send(msg, { to: 'host' }).then(() => true).catch(() => false);
   }
 
   move(idx) { const m = this.match; return this.request({ t: 'move', idx, round: m && m.round }); }

@@ -234,6 +234,8 @@ button:focus-visible { outline: 2px solid var(--o); outline-offset: 2px; }
 .emotes button:hover { background: var(--card2); }
 .room-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; }
 #room-code { font-family: ui-monospace, "Geist Mono", monospace; letter-spacing: .06em; }
+.room-players { width: 100%; margin: 0; }
+.room-players .report-btn { flex: none; min-height: 36px; padding: 0 12px; font-size: 13px; }
 .variant-pick { display: flex; gap: 8px; align-items: center; }
 .variant-pick select, .sheet select { height: 34px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card2); padding: 0 10px; }
 
