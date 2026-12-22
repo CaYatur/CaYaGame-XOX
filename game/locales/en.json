@@ -1,6 +1,6 @@
 {
   "title": "Tic-Tac-Toe",
-  "tagline": "Five modes, four difficulty levels, play friends online.",
+  "tagline": "Five kinds of tic-tac-toe, from 3×3 to 13×13.",
   "loading": "Loading…",
   "variants": {
     "classic": {
@@ -53,7 +53,9 @@
     "settings": "Settings",
     "language": "Language",
     "onlineOnSite": "Online play opens on game.cayadev.com.",
-    "onlineHint": "Quick match pairs you with someone in the same mode. You can also create a room and send the invite link."
+    "onlineHint": "Quick match pairs you with someone in the same mode. You can also create a room and send the invite link.",
+    "playNow": "Play now",
+    "playOnline": "Play online"
   },
   "levels": {
     "easy": "Easy",
@@ -72,7 +74,8 @@
     "signIn": "Sign in to keep your score on every device",
     "rating": "Rating",
     "record": "{w} W · {l} L · {d} D",
-    "streak": "{n, plural, one {# win streak} other {# win streak}}"
+    "streak": "{n, plural, one {# win streak} other {# win streak}}",
+    "points": "{n, number} points"
   },
   "game": {
     "yourTurn": "Your turn",
@@ -117,7 +120,7 @@
     "joined": "{name} joined",
     "spectating": "Spectating",
     "series": "Series",
-    "variant": "Mode (host picks)",
+    "variant": "Mode",
     "leave": "Leave room",
     "emotes": "Send a reaction",
     "failed": "Couldn't connect to the room.",
@@ -247,5 +250,13 @@
   "close": "Close",
   "soundOn": "Mute",
   "soundOff": "Unmute",
-  "offline": "Offline mode: progress is kept in this browser."
+  "offline": "Offline mode: progress is kept in this browser.",
+  "emotes": {
+    "gg": "Good game",
+    "clap": "Nice move",
+    "wow": "Wow",
+    "fire": "On fire",
+    "think": "Hmm",
+    "oops": "Oops"
+  }
 }

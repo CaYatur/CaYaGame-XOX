@@ -1,4 +1,4 @@
-<p align="center"><img src="game/assets/cover.png" alt="XOX" width="720"></p>
+<p align="center"><img src="game/assets/cover.webp" alt="XOX" width="720"></p>
 
 # XOX · CaYaGame
 
@@ -59,11 +59,7 @@ npm run validate           # cayagame.json denetimi
 
 ## Görseller
 
-Simge, kapak, varsayılan profil resmi ve başarım simgeleri `tools/make-images.py` ile kodla çizilir (Pillow gerekir, yazı tipi kullanmaz):
-
-```bash
-python3 tools/make-images.py
-```
+Simge, kapak, başarım simgeleri ve menüdeki canlı sahne aynı çizim yardımcısıyla (`game/js/iso.js`) üretilir.
 
 ## Klasör yapısı
 
@@ -72,11 +68,13 @@ cayagame.json          site tanım dosyası
 about/                 oyun sayfasındaki uzun açıklama (tr, en)
 game/                  yayımlanan oyun
   index.html
-  css/style.css        temalar ve tüm görünüm
+  css/base.css         CaYaDev görsel dili (düğme, menü, liste)
+  css/style.css        temalar, tahta ve oyun ekranı
   js/engine/rules.js   tüm kiplerin kuralları (saf, DOM'suz)
   js/engine/ai.js      yapay zekâ
   js/net.js            çevrim içi maç (host yetkili)
   js/board.js          tahta çizimi, klavye
+  js/scene.js, iso.js  menüdeki canlı sahne
   js/main.js           ekranlar ve oyun akışı
   js/profile.js        istatistik, puan, başarımlar
   js/sdk.js            SDK yükleyici ve çevrim dışı yedek
@@ -84,7 +82,7 @@ game/                  yayımlanan oyun
   locales/             tr.json, en.json
   assets/              simge, kapak, profil resmi, başarım simgeleri, yazı tipi
 test/                  node:test testleri
-tools/                 yerel sunucu, denetleyici, görsel üretici
+tools/                 yerel sunucu, denetleyici
 ```
 
 ## Çok oyunculu nasıl çalışır

@@ -11,6 +11,7 @@ import { emptyProfile, mergeProfile, recordResult, ACHIEVEMENTS, pushReplay } fr
 import { sfx, configure as configureSound, unlock as unlockSound } from './sound.js';
 import { confetti, buzz, reducedMotion } from './fx.js';
 import { picto, STAR } from './pictos.js';
+import { MenuScene } from './scene.js';
 
 const DEFAULT_AVATAR = 'assets/avatar.png';
 const LANGS = { default: 'tr', supported: ['tr', 'en'], files: 'locales/{lang}.json' };
@@ -26,6 +27,7 @@ let board = null;
 let session = null; // { kind: 'ai'|'local'|'online'|'replay', ... }
 let aiTimer = null; let replayTimer = null; let resultTimer = null;
 let usingKeyboard = false;
+let scene = null; let screen = 'menu'; let setupKind = 'solo';
 
 (async function boot() {
   G = await loadSdk();
@@ -38,6 +40,7 @@ let usingKeyboard = false;
   if (!LEVELS.includes(profile.settings.level)) profile.settings.level = 'normal';
 
   applyTheme(); configureSound({ on: profile.settings.sound, vol: profile.settings.volume });
+  try { scene = new MenuScene($('scene')); } catch (_) { scene = null; } // canvas yoksa düz zemin kalır
   board = new BoardView($('board'), { onPlay: onCellPlay, label: cellLabel });
   online = new OnlineMatch(G, {
     variant: profile.settings.variant, rating: profile.rating,
@@ -54,7 +57,7 @@ let usingKeyboard = false;
 
   wireMenu(); wireGame(); wireSheet();
   document.addEventListener('pointerdown', () => { usingKeyboard = false; unlockSound(); }, { capture: true });
-  document.addEventListener('keydown', (e) => { usingKeyboard = true; if (e.key === 'Escape') closeSheet(); unlockSound(); }, { capture: true });
+  document.addEventListener('keydown', (e) => { usingKeyboard = true; if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (screen === 'setup') showMenu(); } unlockSound(); }, { capture: true });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && session && session.kind === 'online') {
       session.pending = null;
@@ -82,6 +85,7 @@ function toast(text) {
 function applyTheme() {
   const th = THEMES.includes(profile.settings.theme) ? profile.settings.theme : 'night';
   document.documentElement.dataset.theme = th;
+  if (scene) scene.theme();
 }
 function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 function variantName(v) { return t('variants.' + v + '.name'); }
@@ -106,18 +110,21 @@ function wireRadio(group, onPick) {
 function wireMenu() {
   const sel = $('lang');
   sel.addEventListener('change', () => G.i18n.set(sel.value));
-  $('brand').addEventListener('click', () => { if (session && session.kind !== 'online') showMenu(); });
+  $('brand').addEventListener('click', () => showMenu());
+  $('go-solo').addEventListener('click', () => openSetup('solo'));
+  $('go-online').addEventListener('click', () => openSetup('online'));
+  $('setup-back').addEventListener('click', () => showMenu());
   $('btn-sound').addEventListener('click', () => { setting('sound', !profile.settings.sound); configureSound({ on: profile.settings.sound }); renderSoundBtn(); sfx.tap(); });
   $('btn-settings').addEventListener('click', () => openSheet('settings'));
 
   const modes = $('modes');
-  modes.innerHTML = VARIANT_IDS.map((v) => `<button type="button" class="mode" role="radio" data-v="${v}">${picto(v)}<b></b><small></small></button>`).join('');
+  modes.innerHTML = VARIANT_IDS.map((v) => `<button type="button" role="radio" data-v="${v}"></button>`).join('');
   wireRadio(modes, (v) => { setting('variant', v); online.pref = v; renderMenu(); });
   wireRadio($('opp'), (v) => { setting('opponent', v); renderMenu(); });
   wireRadio($('level'), (v) => { setting('level', v); renderMenu(); });
   wireRadio($('first'), (v) => { setting('first', v); renderMenu(); });
 
-  $('btn-start').addEventListener('click', () => { if (profile.settings.opponent === 'online') goOnline('quick'); else startLocal(); });
+  $('btn-start').addEventListener('click', () => { startLocal(); });
   $('btn-quick').addEventListener('click', () => goOnline('quick'));
   $('btn-create').addEventListener('click', () => goOnline('create'));
   $('btn-lobby').addEventListener('click', () => goOnline('lobby'));
@@ -137,6 +144,7 @@ function relabel() {
   const sel = $('lang');
   sel.innerHTML = G.i18n.languages.map((l) => `<option value="${esc(l)}">${esc(G.i18n.name(l))}</option>`).join('');
   sel.value = G.i18n.lang;
+  $('emotes').innerHTML = EMOTES.map((k) => `<button type="button" data-e="${k}">${esc(t('emotes.' + k))}</button>`).join('');
   renderSoundBtn(); renderMenu(); renderMe();
   if (session) renderGame();
   if (!$('sheet').hidden) openSheet(sheetKind);
@@ -150,7 +158,7 @@ function renderSoundBtn() {
 function renderMe() {
   $('me-name').textContent = G.player.name || t('player.guest');
   $('me-avatar').src = G.player.avatarOr(DEFAULT_AVATAR);
-  $('me-rating').textContent = t('player.rating') + ' ' + G.i18n.number(profile.rating);
+  $('me-rating').textContent = t('player.points', { n: profile.rating });
   const s = profile.stats;
   $('me-record').textContent = t('player.record', { w: s.wins, l: s.losses, d: s.draws }) + (s.streak > 1 ? ' · ' + t('player.streak', { n: s.streak }) : '');
   const showForm = !G.player.signedIn;
@@ -162,11 +170,14 @@ function renderMe() {
 function renderMenu() {
   const st = profile.settings;
   setRadio($('modes'), st.variant);
-  $('modes').querySelectorAll('.mode').forEach((b) => { b.querySelector('b').textContent = variantName(b.dataset.v); b.querySelector('small').textContent = t('variants.' + b.dataset.v + '.short'); b.setAttribute('aria-label', variantName(b.dataset.v)); });
+  $('modes').querySelectorAll('[role="radio"]').forEach((b) => { b.textContent = variantName(b.dataset.v); });
   $('mode-rules').textContent = t('variants.' + st.variant + '.rules', { n: VARIANTS.fading.maxMoves });
+  if (scene) scene.mode(st.variant);
+  const isOnline = setupKind === 'online';
+  $('setup-title').textContent = t(isOnline ? 'menu.playOnline' : 'menu.playNow');
   setRadio($('opp'), st.opponent); setRadio($('level'), st.level); setRadio($('first'), st.first);
-  $('ai-opts').hidden = st.opponent !== 'ai';
-  const isOnline = st.opponent === 'online';
+  $('opp-block').hidden = isOnline;
+  $('ai-opts').hidden = isOnline || st.opponent !== 'ai';
   $('online-opts').hidden = !isOnline;
   $('btn-start').hidden = isOnline;
   const canOnline = G.env !== 'offline';
@@ -176,8 +187,18 @@ function renderMenu() {
   $('offline-note').hidden = G.env !== 'offline';
 }
 
+function openSetup(kind) {
+  setupKind = kind;
+  if (kind === 'solo' && profile.settings.opponent === 'online') setting('opponent', 'ai');
+  showScreen('setup'); renderMenu();
+  if (usingKeyboard) $(kind === 'online' ? 'btn-quick' : 'btn-start').focus();
+}
+
 function showScreen(name) {
-  $('screen-menu').hidden = name !== 'menu'; $('screen-game').hidden = name !== 'game';
+  screen = name;
+  $('screen-menu').hidden = name !== 'menu'; $('screen-setup').hidden = name !== 'setup'; $('screen-game').hidden = name !== 'game';
+  $('app').dataset.screen = name;
+  if (scene) scene.show(name !== 'game');
   window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
@@ -290,7 +311,7 @@ function afterRecord(rec, s, outcome) {
     if (s.kind === 'online') { online.rating = profile.rating; G.rooms.setMyState('rating', profile.rating).catch(() => {}); }
   }
   if (outcome === 'win' || (s.kind === 'local' && s.g && s.g.result.winner !== 'draw')) {
-    setTimeout(() => { sfx.win(); confetti($('confetti'), [cssVar('--x'), cssVar('--o'), '#fbbf24', '#34d399', '#ffffff']); buzz([20, 40, 20]); }, 380);
+    setTimeout(() => { sfx.win(); confetti($('confetti'), [cssVar('--x'), cssVar('--o'), '#ffffff']); buzz([20, 40, 20]); }, 380);
   } else if (outcome === 'loss') setTimeout(() => sfx.lose(), 380);
   else setTimeout(() => sfx.draw(), 380);
   renderMe();
@@ -322,10 +343,10 @@ function presentResult(outcome, rec) {
   else if (rec && rec.counted) lines.push(t('game.rating', { from: rec.from, to: profile.rating, delta: (rec.ratingChange >= 0 ? '+' : '') + rec.ratingChange }));
   $('result-title').textContent = title;
   $('result-sub').textContent = lines.join(' · ');
-  const rm = $('result-mark');
-  rm.innerHTML = w === 'draw' ? '<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M28 42 H72 M28 58 H72" style="stroke:var(--muted)"/></svg>' : markSvg(w);
+  const rm = $('result-mark'); $('result').dataset.o = outcome;
+  rm.innerHTML = markSvg(w); rm.hidden = w === 'draw';
   rm.className = 'result-mark' + (w !== 'draw' ? ' m-' + w.toLowerCase() : '');
-  $('result-ach').innerHTML = (rec ? rec.achievements : []).map((id) => `<li>★ ${esc(t('game.achievement', { name: t('ach.' + id + '.name') }))}</li>`).join('');
+  $('result-ach').innerHTML = (rec ? rec.achievements : []).map((id) => `<li>${STAR}${esc(t('game.achievement', { name: t('ach.' + id + '.name') }))}</li>`).join('');
   $('btn-again').textContent = s.kind === 'online' ? t('game.rematch') : t('game.again');
   $('btn-again').hidden = s.kind === 'online' && !online.myMark;
   $('btn-again').disabled = false;
@@ -357,7 +378,6 @@ function wireGame() {
     if (session.kind === 'online') online.resign();
     else if (session.kind === 'ai' && !session.g.result) { session.g = { ...session.g, result: { winner: session.aiMark, line: [], resigned: session.myMark } }; renderGame(); finishLocal(); }
   });
-  $('emotes').innerHTML = Object.entries(EMOTES).map(([k, v]) => `<button type="button" data-e="${k}" aria-label="${esc(v)}">${esc(v)}</button>`).join('');
   $('emotes').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (b) online.emote(b.dataset.e); });
   $('room-variant').addEventListener('change', (e) => { if (!online.setVariant(e.target.value)) renderOnline(); });
   $('room-players').addEventListener('click', (e) => {
@@ -375,7 +395,6 @@ function wireGame() {
   $('rp-last').addEventListener('click', () => replayStep(session.entry.moves.length));
   $('rp-range').addEventListener('input', (e) => replayStep(Number(e.target.value)));
   $('rp-play').addEventListener('click', () => replayToggle());
-  window.addEventListener('resize', () => { if (session) board.drawLine(false); });
 }
 
 function undo() {
@@ -559,15 +578,15 @@ function renderRoomPlayers() {
     if (p.spectator) tags.push(`<span class="room-tag">${esc(t('room.spectating'))}</span>`);
     if (off) tags.push(`<span class="room-tag off">${esc(t('room.disconnected'))}</span>`);
     const reportBtn = !isMe && G.rooms.report
-      ? `<button class="btn tiny danger-soft" type="button" data-report="${esc(p.id)}" aria-label="${esc(t('room.reportPlayer', { name: p.name || '?' }))}">${esc(t('room.report'))}</button>`
+      ? `<button class="textlink" type="button" data-report="${esc(p.id)}" aria-label="${esc(t('room.reportPlayer', { name: p.name || '?' }))}">${esc(t('room.report'))}</button>`
       : '';
-    return `<div class="room-player${off ? ' off' : ''}"><span>${esc(p.name || '?')}</span>${tags.join('')}${reportBtn}</div>`;
+    return `<li class="room-player${off ? ' off' : ''}"><span class="nm">${esc(p.name || '?')}</span>${tags.join('')}${reportBtn}</li>`;
   }).join('');
 }
 
 function showEmote({ from, e }) {
   const pop = $('emote-pop'); const span = document.createElement('span');
-  span.textContent = EMOTES[e]; pop.innerHTML = ''; pop.appendChild(span);
+  span.textContent = t('emotes.' + e); pop.innerHTML = ''; pop.appendChild(span);
   if (from !== G.rooms.me) sfx.emote();
   setTimeout(() => { if (span.parentNode) span.remove(); }, 1700);
 }
@@ -645,7 +664,7 @@ async function openSheet(kind) {
       + `<h3>${esc(t('menu.settings'))}</h3><p>${esc(t('howto.controls'))}</p><p>${esc(t('howto.rating'))}</p>`;
   } else if (kind === 'replays') {
     title.textContent = t('replay.title');
-    body.innerHTML = replays.length ? '<ul class="list">' + replays.map((r, i) => `<li><span class="ach-ico">${picto(r.v)}</span><span class="grow"><b>${esc(t('replay.vs', { a: r.x, b: r.o }))}</b><small>${esc(variantName(r.v))} · ${esc(t('replay.result.' + (r.w || 'draw')))} · ${esc(G.i18n.date ? G.i18n.date(new Date(r.at)) : new Date(r.at).toLocaleDateString())}</small></span><button class="btn small" type="button" data-replay="${i}">${esc(t('replay.watch'))}</button></li>`).join('') + '</ul>'
+    body.innerHTML = replays.length ? '<ul class="list">' + replays.map((r, i) => `<li><span class="ach-ico">${picto(r.v)}</span><span class="grow"><b>${esc(t('replay.vs', { a: r.x, b: r.o }))}</b><small>${esc(variantName(r.v))}, ${esc(t('replay.result.' + (r.w || 'draw')))}, ${esc(G.i18n.date ? G.i18n.date(new Date(r.at)) : new Date(r.at).toLocaleDateString())}</small></span><button class="btn small" type="button" data-replay="${i}">${esc(t('replay.watch'))}</button></li>`).join('') + '</ul>'
       : `<p>${esc(t('replay.empty'))}</p>`;
   } else if (kind === 'achievements') {
     title.textContent = t('ach.title');
@@ -654,7 +673,7 @@ async function openSheet(kind) {
   } else if (kind === 'leaderboard') {
     title.textContent = t('board.title');
     const tabs = ['wins', 'best-streak', 'rating'];
-    body.innerHTML = `<div class="tabs" role="tablist">${tabs.map((b) => `<button type="button" role="tab" data-lb="${b}" aria-selected="${b === lbTab}">${esc(t('board.' + b))}</button>`).join('')}</div><div id="lb-list"><p>${esc(t('loading'))}</p></div>`;
+    body.innerHTML = `<div class="seg" role="tablist">${tabs.map((b) => `<button type="button" role="tab" data-lb="${b}" aria-selected="${b === lbTab}">${esc(t('board.' + b))}</button>`).join('')}</div><div id="lb-list"><p>${esc(t('loading'))}</p></div>`;
     const mine = lbTab === 'wins' ? profile.stats.wins : lbTab === 'best-streak' ? profile.stats.bestStreak : profile.rating;
     try {
       const res = await G.scores.top(lbTab, { limit: 20 });
@@ -668,7 +687,7 @@ async function openSheet(kind) {
   } else if (kind === 'settings') {
     title.textContent = t('settings.title');
     const st = profile.settings;
-    body.innerHTML = `<h3>${esc(t('settings.theme'))}</h3><div class="themes" role="radiogroup">${THEMES.map((th) => `<button type="button" class="theme-btn" role="radio" data-theme-pick="${th}" aria-checked="${st.theme === th}"><span class="swatch sw-${th}"><span><span class="a">X</span><span class="b">O</span></span></span>${esc(t('settings.themes.' + th))}</button>`).join('')}</div>
+    body.innerHTML = `<h3 class="label">${esc(t('settings.theme'))}</h3><div class="themes" role="radiogroup">${THEMES.map((th) => `<button type="button" class="theme-btn" role="radio" data-theme-pick="${th}" aria-checked="${st.theme === th}"><span class="swatch" data-theme="${th}"><svg viewBox="0 0 64 28" aria-hidden="true"><path class="pic-x" d="M5 5 L23 23 M23 5 L5 23"/><circle class="pic-o" cx="49" cy="14" r="8.5"/></svg></span>${esc(t('settings.themes.' + th))}</button>`).join('')}</div>
       <div class="row"><span>${esc(t('settings.sound'))}</span><button type="button" class="switch" role="switch" data-toggle="sound" aria-checked="${st.sound}" aria-label="${esc(t('settings.sound'))}"></button></div>
       <div class="row"><label for="vol">${esc(t('settings.volume'))}</label><input type="range" class="vol" id="vol" min="0" max="1" step="0.05" value="${st.volume}"></div>
       <div class="row"><span>${esc(t('settings.hints'))}</span><button type="button" class="switch" role="switch" data-toggle="hints" aria-checked="${st.hints}" aria-label="${esc(t('settings.hints'))}"></button></div>
@@ -680,7 +699,7 @@ async function openSheet(kind) {
 function onSheetClick(e) {
   const r = e.target.closest('[data-replay]'); if (r) { openReplay(replays[Number(r.dataset.replay)], null); return; }
   const lb = e.target.closest('[data-lb]'); if (lb) { lbTab = lb.dataset.lb; openSheet('leaderboard'); return; }
-  const th = e.target.closest('[data-theme-pick]'); if (th) { setting('theme', th.dataset.themePick); applyTheme(); openSheet('settings'); sfx.tap(); if (session) board.drawLine(false); return; }
+  const th = e.target.closest('[data-theme-pick]'); if (th) { setting('theme', th.dataset.themePick); applyTheme(); openSheet('settings'); sfx.tap(); return; }
   const tg = e.target.closest('[data-toggle]');
   if (tg) { const k = tg.dataset.toggle; setting(k, !profile.settings[k]); tg.setAttribute('aria-checked', String(profile.settings[k])); if (k === 'sound') { configureSound({ on: profile.settings.sound }); renderSoundBtn(); } if (session) renderGame(); sfx.tap(); return; }
   const act = e.target.closest('[data-act]');

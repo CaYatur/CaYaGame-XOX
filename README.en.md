@@ -1,4 +1,4 @@
-<p align="center"><img src="game/assets/cover.png" alt="Tic-Tac-Toe" width="720"></p>
+<p align="center"><img src="game/assets/cover.webp" alt="Tic-Tac-Toe" width="720"></p>
 
 # XOX · CaYaGame
 
@@ -59,11 +59,7 @@ npm run validate           # check cayagame.json
 
 ## Images
 
-The icon, cover, default avatar and achievement icons are drawn in code by `tools/make-images.py` (needs Pillow, uses no fonts):
-
-```bash
-python3 tools/make-images.py
-```
+The icon, cover, achievement icons and the living menu scene all use the same drawing helper (`game/js/iso.js`).
 
 ## How online play works
 

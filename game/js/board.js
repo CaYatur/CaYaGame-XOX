@@ -1,12 +1,14 @@
 /*
- * Tahta çizimi: düğmelerden oluşan ızgara + SVG taşlar + kazanma çizgisi katmanı.
+ * Tahta çizimi: düğmelerden oluşan ızgara + SVG taşlar; kazanan dizi açık renge döner ve sırayla zıplar.
  * Klasik/kaybolan/büyük/beşli için tek ızgara, Süper XOX için 3x3 küçük tahta.
  * Klavye: oklar kareler arasında gezer, Enter/Boşluk taş koyar, 1-9 klasik kipte doğrudan.
  */
 import { isLegal, vanishing, legalMoves } from './engine/rules.js';
 
-const SVG_X = '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="s1" pathLength="1" d="M26 26 L74 74"/><path class="s2" pathLength="1" d="M74 26 L26 74"/></svg>';
-const SVG_O = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle pathLength="1" cx="50" cy="50" r="25"/></svg>';
+// Taşlar kalın ve düz: altta koyu kenar (u), üstte yüz.
+const two = (body) => `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="u" transform="translate(0 6)">${body}</g><g>${body}</g></svg>`;
+const SVG_X = two('<path class="s1" pathLength="1" d="M22 22 L78 78"/><path class="s2" pathLength="1" d="M78 22 L22 78"/>');
+const SVG_O = two('<circle pathLength="1" cx="50" cy="50" r="25" transform="rotate(-90 50 50)"/>');
 export const markSvg = (m) => (m === 'X' ? SVG_X : m === 'O' ? SVG_O : '');
 
 /** Süper XOX'ta hücre <-> 9x9 ızgara konumu. */
@@ -17,7 +19,6 @@ export class BoardView {
   constructor(root, { onPlay = () => {}, label = (i) => String(i + 1) } = {}) {
     this.root = root; this.onPlay = onPlay; this.label = label;
     this.v = null; this.cells = []; this.marks = []; this.focus = 0; this.g = null;
-    this.ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.drawLine(false)) : null;
     root.addEventListener('keydown', (e) => this.key(e));
   }
 
@@ -48,11 +49,7 @@ export class BoardView {
       this.minis = null;
       for (let i = 0; i < g.board.length; i++) this.root.appendChild(mkCell(i));
     }
-    this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    this.svg.setAttribute('class', 'winline'); this.svg.setAttribute('aria-hidden', 'true');
-    this.root.appendChild(this.svg);
     this.focus = g.v === 'ultimate' ? 40 : Math.floor(g.board.length / 2);
-    if (this.ro) { this.ro.disconnect(); this.ro.observe(this.root); }
   }
 
   /**
@@ -62,7 +59,7 @@ export class BoardView {
   render(g, o = {}) {
     if (!g) return;
     if (this.v !== g.v || this.cells.length !== g.board.length) this.build(g);
-    const prev = this.g; this.g = g; this.opts = o;
+    this.g = g; this.opts = o;
     const legal = o.interactive ? new Set(legalMoves(g)) : new Set();
     const vanish = !g.result ? vanishing(g) : -1;
     const lastMv = g.moves.length ? g.moves[g.moves.length - 1] : null;
@@ -80,6 +77,7 @@ export class BoardView {
       c.classList.toggle('legal', legal.has(i));
       c.classList.toggle('last', i === last);
       c.classList.toggle('win', winSet.has(i));
+      if (winSet.has(i)) c.style.setProperty('--d', g.result.line.indexOf(i) * 90 + 'ms');
       c.classList.toggle('vanish', i === vanish);
       c.classList.toggle('hint', o.hint === i);
       c.setAttribute('aria-disabled', legal.has(i) ? 'false' : 'true');
@@ -104,30 +102,7 @@ export class BoardView {
     }
     this.root.classList.toggle('done', Boolean(g.result));
     this.root.classList.toggle('my-turn', Boolean(o.interactive));
-    const lineChanged = !prev || !prev.result !== !g.result || (prev.result && g.result && prev.result.line.join() !== g.result.line.join());
-    if (lineChanged) this.drawLine(o.animate !== false);
     this.syncTabStop();
-  }
-
-  center(el) {
-    const r = el.getBoundingClientRect(); const b = this.root.getBoundingClientRect();
-    return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2];
-  }
-
-  drawLine(animate) {
-    const g = this.g; if (!g || !this.svg) return;
-    const b = this.root.getBoundingClientRect();
-    this.svg.setAttribute('viewBox', `0 0 ${Math.max(1, b.width)} ${Math.max(1, b.height)}`);
-    this.svg.innerHTML = '';
-    if (!g.result || !g.result.line.length) return;
-    const els = g.result.big ? g.result.line.map((i) => this.minis[i]) : g.result.line.map((i) => this.cells[i]);
-    const [x1, y1] = this.center(els[0]); const [x2, y2] = this.center(els[els.length - 1]);
-    // çizgiyi uçlardan biraz taşır
-    const dx = x2 - x1; const dy = y2 - y1; const len = Math.hypot(dx, dy) || 1;
-    const ext = (g.result.big ? 0.32 : 0.36) * (els[0].getBoundingClientRect().width);
-    const ax = x1 - (dx / len) * ext; const ay = y1 - (dy / len) * ext; const bx = x2 + (dx / len) * ext; const by = y2 + (dy / len) * ext;
-    const cls = 'line m-' + g.result.winner.toLowerCase() + (animate ? ' new' : '');
-    this.svg.innerHTML = `<line class="${cls} glow" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" pathLength="1"/><line class="${cls}" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" pathLength="1"/>`;
   }
 
   // ------------------------------------------------------------ klavye

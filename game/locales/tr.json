@@ -1,6 +1,6 @@
 {
   "title": "XOX",
-  "tagline": "Beş kip, dört zorluk, arkadaşınla çevrim içi.",
+  "tagline": "Üç kareden on üç kareye, beş farklı XOX.",
   "loading": "Yükleniyor…",
   "variants": {
     "classic": {
@@ -53,7 +53,9 @@
     "settings": "Ayarlar",
     "language": "Dil",
     "onlineOnSite": "Çevrim içi oyun game.cayadev.com'da açılır.",
-    "onlineHint": "Hızlı eşleşme aynı kipi seçen biriyle eşleştirir. Oda kurup davet bağlantısını da gönderebilirsin."
+    "onlineHint": "Hızlı eşleşme aynı kipi seçen biriyle eşleştirir. Oda kurup davet bağlantısını da gönderebilirsin.",
+    "playNow": "Hemen oyna",
+    "playOnline": "Çevrim içi oyna"
   },
   "levels": {
     "easy": "Kolay",
@@ -72,7 +74,8 @@
     "signIn": "Skorunu her cihazda saklamak için giriş yap",
     "rating": "Puan",
     "record": "{w} G · {l} M · {d} B",
-    "streak": "{n, plural, one {# galibiyet serisi} other {# galibiyet serisi}}"
+    "streak": "{n, plural, one {# galibiyet serisi} other {# galibiyet serisi}}",
+    "points": "{n, number} puan"
   },
   "game": {
     "yourTurn": "Sıra sende",
@@ -117,7 +120,7 @@
     "joined": "{name} odaya girdi",
     "spectating": "İzliyorsun",
     "series": "Seri",
-    "variant": "Kip (oda sahibi seçer)",
+    "variant": "Kip",
     "leave": "Odadan çık",
     "emotes": "Tepki gönder",
     "failed": "Odaya bağlanılamadı.",
@@ -247,5 +250,13 @@
   "close": "Kapat",
   "soundOn": "Sesi kapat",
   "soundOff": "Sesi aç",
-  "offline": "Çevrim dışı kip: kayıt bu tarayıcıda tutulur."
+  "offline": "Çevrim dışı kip: kayıt bu tarayıcıda tutulur.",
+  "emotes": {
+    "gg": "İyi oyun",
+    "clap": "Güzel hamle",
+    "wow": "Vay",
+    "fire": "Yanıyorsun",
+    "think": "Hmm",
+    "oops": "Tüh"
+  }
 }
